@@ -1007,6 +1007,44 @@
 
     .m-tip.show { display: block }
 
+    /* 访问密码锁 */
+    .a-lock {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(4, 6, 16, .82);
+      backdrop-filter: blur(14px)
+    }
+
+    .a-lock.show { display: flex }
+    .album.locked { display: none }
+    .a-lock [hidden] { display: none !important }
+    .a-lock .m-panel { max-width: 380px; padding: 24px 22px }
+    .a-lock .m-foot { justify-content: center }
+    .a-lock .m-foot .a-btn { flex: 1 }
+    .a-lock-err { text-align: center }
+    .a-lock .m-field input { letter-spacing: .12em }
+
+    .a-lock-ic {
+      width: 46px;
+      height: 46px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 14px;
+      border: 1px solid var(--hairline);
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(124, 92, 255, .22), rgba(236, 72, 153, .18));
+      color: var(--violet)
+    }
+
+    .a-lock-ic svg { width: 22px; height: 22px }
+    .a-lock h2 { margin: 0 0 6px; font-size: 19px; text-align: center }
+    .a-lock p { margin: 0 0 18px; font-size: 12px; line-height: 1.6; color: var(--muted); text-align: center }
+
     /* 大图 */
     .l-mask {
       position: fixed;
@@ -1094,7 +1132,7 @@
     </div>
   </header>
 
-  <main class="album">
+  <main class="album locked" id="aMain">
     <div class="a-head">
       <div>
         <h1>时光相册</h1>
@@ -1115,6 +1153,29 @@
     <div class="a-years" id="aYears"></div>
     <div id="aTimeline"></div>
   </main>
+
+  <div class="a-lock show" id="aLock">
+    <div class="m-panel" role="dialog" aria-modal="true" aria-label="访问密码">
+      <div class="a-lock-ic">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+          stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" />
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+        </svg>
+      </div>
+      <h2 id="aLockTitle">设置访问密码</h2>
+      <p id="aLockDesc">首次使用，请设置一个密码保护本机相册。密码仅保存在当前浏览器，换设备或清理数据后需重新设置。</p>
+      <p class="m-tip a-lock-err" id="aLockErr"></p>
+      <label class="m-field" id="aLockPwd1Wrap"><span>访问密码（至少 4 位）</span><input type="password" id="aLockPwd1"
+          autocomplete="new-password" placeholder="请输入密码" maxlength="32" /></label>
+      <label class="m-field" id="aLockPwd2Wrap"><span>再次确认密码</span><input type="password" id="aLockPwd2"
+          autocomplete="new-password" placeholder="再输一次" maxlength="32" /></label>
+      <div class="m-foot">
+        <button class="a-btn ghost" id="aLockReset" type="button" hidden>忘记密码</button>
+        <button class="a-btn" id="aLockOk" type="button">设置并进入</button>
+      </div>
+    </div>
+  </div>
 
   <div class="m-mask" id="aModal">
     <div class="m-panel" role="dialog" aria-modal="true" aria-label="记录此刻">
@@ -2123,15 +2184,94 @@
         } else if (w3.full) w3ExitFull();
       });
 
-      syncTabs();
-      openDB(function (conn) {
-        db = conn;
-        if (!db) {
-          $('aSub').textContent = '当前浏览器不支持本地存储，照片无法保存';
-          $('aAdd').disabled = true;
+      /* 访问密码：前端入口遮挡，摘要存本机 localStorage，解锁状态仅内存有效（刷新即重新上锁） */
+      var PWD_KEY = 'nebula-album-pwd';
+      function hashPass(s) {
+        var raw = 'manford-album-v1:' + s;
+        function fallback() {
+          var h = 5381;
+          for (var i = 0; i < raw.length; i++) h = ((h << 5) + h + raw.charCodeAt(i)) >>> 0;
+          return 'djb2:' + h.toString(16);
         }
-        load(render);
+        if (window.crypto && crypto.subtle && crypto.subtle.digest && window.TextEncoder) {
+          return crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw)).then(function (buf) {
+            return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+              return ('0' + b.toString(16)).slice(-2);
+            }).join('');
+          })['catch'](fallback);
+        }
+        return Promise.resolve(fallback());
+      }
+
+      function lockErr(msg) {
+        var el = $('aLockErr');
+        el.textContent = msg || '';
+        el.classList.toggle('show', !!msg);
+      }
+
+      function enterAlbum() {
+        $('aLock').classList.remove('show');
+        $('aMain').classList.remove('locked');
+        syncTabs();
+        openDB(function (conn) {
+          db = conn;
+          if (!db) {
+            $('aSub').textContent = '当前浏览器不支持本地存储，照片无法保存';
+            $('aAdd').disabled = true;
+          }
+          load(render);
+        });
+      }
+
+      var savedHash = null;
+      try { savedHash = localStorage.getItem(PWD_KEY); } catch (e) {}
+      var firstTime = !savedHash;
+
+      $('aLockTitle').textContent = firstTime ? '设置访问密码' : '输入访问密码';
+      $('aLockDesc').textContent = firstTime
+        ? '首次使用，请设置一个密码保护本机相册。密码仅保存在当前浏览器，换设备或清理数据后需重新设置。'
+        : '时光相册已设密码，请输入密码查看时间轴与 3D 照片云。';
+      $('aLockOk').textContent = firstTime ? '设置并进入' : '解锁进入';
+      $('aLockPwd2Wrap').hidden = !firstTime;
+      $('aLockReset').hidden = firstTime;
+      $('aLockPwd1Wrap').querySelector('span').textContent = firstTime ? '访问密码（至少 4 位）' : '访问密码';
+
+      $('aLockOk').addEventListener('click', function () {
+        var p1 = $('aLockPwd1').value;
+        var p2 = $('aLockPwd2').value;
+        lockErr('');
+        if (firstTime) {
+          if (p1.length < 4) { lockErr('密码至少需要 4 位'); return; }
+          if (p1 !== p2) { lockErr('两次输入的密码不一致'); return; }
+          hashPass(p1).then(function (hash) {
+            try { localStorage.setItem(PWD_KEY, hash); } catch (e) {}
+            enterAlbum();
+          });
+        } else {
+          hashPass(p1).then(function (hash) {
+            if (hash !== savedHash) { lockErr('密码不正确，请重试'); $('aLockPwd1').select(); return; }
+            enterAlbum();
+          });
+        }
       });
+
+      ['aLockPwd1', 'aLockPwd2'].forEach(function (id) {
+        $(id).addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') $('aLockOk').click();
+        });
+      });
+
+      $('aLockReset').addEventListener('click', function () {
+        if (!confirm('忘记密码无法找回。重置会同时清空本机已保存的所有照片，并重新设置访问密码，确定继续？')) return;
+        try { localStorage.removeItem(PWD_KEY); } catch (e) {}
+        if (window.indexedDB) {
+          var req = indexedDB.deleteDatabase(DB_NAME);
+          req.onsuccess = req.onerror = req.onblocked = function () { location.reload(); };
+        }
+        setTimeout(function () { location.reload(); }, 600);
+      });
+
+      setTimeout(function () { $('aLockPwd1').focus(); }, 60);
     })();
   </script>
 </body>
