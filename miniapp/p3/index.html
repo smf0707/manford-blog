@@ -1,0 +1,2139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>时光相册 · 项目3</title>
+  <link rel="stylesheet" href="../../styles.css" />
+  <style>
+    /* 与博客 styles.css 一致的默认主题变量兜底：仅在未设 data-theme 时生效，
+       独立打开或静态预览下也能完整显示顶栏与配色；light/green 主题交由 styles.css 控制 */
+    :root:not([data-theme]) {
+      --bg: #0A0B1A;
+      --bg-2: #0E1024;
+      --surface: rgba(255, 255, 255, .04);
+      --glass: rgba(255, 255, 255, .05);
+      --glass-strong: rgba(255, 255, 255, .08);
+      --menu-bg: rgba(14, 16, 36, .88);
+      --hairline: rgba(255, 255, 255, .12);
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --violet: #7C3AED;
+      --pink: #EC4899;
+      --cyan: #06B6D4;
+      --grad: linear-gradient(135deg, #7C3AED 0%, #EC4899 100%);
+      --grad-soft: linear-gradient(135deg, rgba(124, 58, 237, .20), rgba(236, 72, 153, .20));
+      --radius: 22px;
+      --radius-sm: 14px;
+      --radius-xs: 10px;
+      --shadow: 0 24px 70px -24px rgba(0, 0, 0, .60);
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace
+    }
+
+    * { box-sizing: border-box }
+
+    html, body { margin: 0; padding: 0 }
+
+    html { background: var(--bg) }
+
+    body {
+      background: var(--bg);
+      background-attachment: fixed;
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important }
+    }
+
+    /* 顶栏：与博客主题联动 */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 22px;
+      border-bottom: 1px solid var(--hairline);
+      background: var(--menu-bg);
+      transition: background .45s ease, border-color .45s ease;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      letter-spacing: .4px;
+      color: var(--text);
+      text-decoration: none
+    }
+
+    .brand .logo {
+      width: 26px;
+      height: 26px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--violet), #ec4899);
+      color: #fff
+    }
+
+    .brand .logo svg { width: 16px; height: 16px }
+
+    .brand small {
+      display: block;
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 600;
+      letter-spacing: 2px
+    }
+
+    .topbar .links {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 13px;
+      color: var(--muted)
+    }
+
+    .topbar .links a {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color .2s
+    }
+
+    .topbar .links a:hover { color: var(--text) }
+
+    /* 主体 */
+    .album {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 22px 18px 60px
+    }
+
+    .a-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px
+    }
+
+    .a-head h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+      letter-spacing: .5px
+    }
+
+    .a-sub {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted)
+    }
+
+    .a-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 38px;
+      padding: 0 16px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--violet), #ec4899);
+      color: #fff;
+      font: 600 13px var(--font);
+      cursor: pointer;
+      transition: transform .15s, opacity .15s;
+      white-space: nowrap
+    }
+
+    .a-btn:hover { transform: translateY(-1px) }
+    .a-btn:active { transform: translateY(0) }
+    .a-btn svg { width: 15px; height: 15px; flex: none }
+
+    .a-btn.ghost {
+      background: var(--glass);
+      border-color: var(--hairline);
+      color: var(--text)
+    }
+
+    .a-btn:disabled { opacity: .5; cursor: not-allowed; transform: none }
+
+    /* 两块切换：时间轴 / 一眼认得 */
+    .a-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 4px;
+      margin-bottom: 14px;
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      background: var(--glass);
+      width: fit-content
+    }
+
+    .a-tab {
+      height: 32px;
+      padding: 0 18px;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      font: 600 13px var(--font);
+      cursor: pointer;
+      transition: color .15s, background .15s
+    }
+
+    .a-tab.on {
+      background: linear-gradient(135deg, var(--violet), #ec4899);
+      color: #fff
+    }
+
+    /* 年份筛选 */
+    .a-years {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 22px
+    }
+
+    .a-year {
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--hairline);
+      background: var(--glass);
+      color: var(--muted);
+      font: 600 12px var(--font);
+      cursor: pointer;
+      transition: border-color .15s, color .15s
+    }
+
+    .a-year.on {
+      border-color: var(--violet);
+      color: var(--text)
+    }
+
+    /* 时间轴 */
+    .a-group { margin-bottom: 28px }
+
+    .a-gtitle {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      font: 700 17px var(--font);
+      color: var(--text)
+    }
+
+    .a-gtitle::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--hairline)
+    }
+
+    .a-line {
+      position: relative;
+      padding-left: 22px;
+      border-left: 1px solid var(--hairline)
+    }
+
+    .a-moment {
+      position: relative;
+      background: var(--glass);
+      border: 1px solid var(--hairline);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 14px
+    }
+
+    .a-moment::before {
+      content: "";
+      position: absolute;
+      left: -27px;
+      top: 20px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--violet), #ec4899);
+      box-shadow: 0 0 0 3px var(--bg)
+    }
+
+    .a-meta {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px
+    }
+
+    .a-date {
+      font: 600 12px var(--mono);
+      color: var(--violet);
+      letter-spacing: .5px
+    }
+
+    .a-title {
+      margin: 3px 0 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      word-break: break-word
+    }
+
+    .a-del {
+      width: 28px;
+      height: 28px;
+      flex: none;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: color .15s, background .15s
+    }
+
+    .a-del:hover { color: var(--up, #ff5b6e); background: var(--glass-strong) }
+    .a-del svg { width: 15px; height: 15px }
+
+    .a-photos {
+      display: grid;
+      gap: 6px;
+      margin-bottom: 10px
+    }
+
+    .a-photos.one { grid-template-columns: 1fr }
+    .a-photos.two { grid-template-columns: repeat(2, 1fr) }
+    .a-photos.many { grid-template-columns: repeat(3, 1fr) }
+
+    .a-photo {
+      position: relative;
+      display: block;
+      padding: 0;
+      border: 0;
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--glass-strong);
+      cursor: zoom-in;
+      aspect-ratio: 4 / 3
+    }
+
+    .a-photos.one .a-photo { aspect-ratio: 16 / 10 }
+
+    .a-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform .25s
+    }
+
+    .a-photo:hover img { transform: scale(1.03) }
+
+    .a-text {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--muted);
+      white-space: pre-wrap;
+      word-break: break-word
+    }
+
+    .a-moment.hi {
+      border-color: var(--violet);
+      box-shadow: 0 0 0 2px var(--violet)
+    }
+
+    /* 一眼认得：深空星云 + 照片星球 */
+    .w3-wrap {
+      position: relative;
+      border: 1px solid rgba(167, 139, 250, .24);
+      border-radius: 16px;
+      overflow: hidden;
+      isolation: isolate;
+      background: radial-gradient(ellipse at 50% 50%, #111635 0%, #060918 68%, #02030a 100%);
+      box-shadow: 0 0 0 1px rgba(124, 92, 255, .10), 0 26px 72px rgba(0, 0, 0, .55)
+    }
+
+    /* WebGL 实时星云与星海；不支持时由下方 CSS 光晕兜底 */
+    .w3-gl {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none
+    }
+
+    .w3-wrap::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 50%, transparent 52%, rgba(2, 3, 10, .46) 100%);
+      pointer-events: none;
+      z-index: 1
+    }
+
+    .w3-core {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 340px;
+      height: 340px;
+      margin: -170px 0 0 -170px;
+      border-radius: 50%;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(circle, rgba(255, 255, 255, .68) 0%, rgba(167, 139, 250, .26) 8%,
+                  rgba(124, 92, 255, .11) 24%, rgba(236, 72, 153, .04) 44%, transparent 66%);
+      box-shadow: 0 0 90px rgba(124, 92, 255, .24), inset 0 0 60px rgba(255, 255, 255, .10);
+      animation: w3Pulse 4.8s ease-in-out infinite alternate
+    }
+
+    @keyframes w3Pulse {
+      from { transform: scale(.88); opacity: .42 }
+      to { transform: scale(1.08); opacity: .78 }
+    }
+
+    /* 切换形态 / 洗牌时的光爆 */
+    .w3-flash {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      opacity: var(--flash, 0);
+      background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .68), rgba(167, 139, 250, .24) 34%, transparent 70%)
+    }
+
+    /* 封面长廊的镜面反射地台 */
+    .w3-floor {
+      position: absolute;
+      left: -10%;
+      right: -10%;
+      bottom: -6%;
+      height: 44%;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0;
+      transform: perspective(420px) rotateX(68deg);
+      transform-origin: bottom center;
+      background: linear-gradient(to bottom, transparent, rgba(124, 92, 255, .16) 55%, rgba(236, 72, 153, .12)),
+                  repeating-linear-gradient(90deg, transparent 0 78px, rgba(167, 139, 250, .10) 78px 79px);
+      transition: opacity .55s ease
+    }
+
+    .w3-wrap[data-w3mode="flow"] .w3-floor { opacity: 1 }
+
+    /* 虫洞穿越：从中心射出的径向速度线 */
+    .w3-warp {
+      position: absolute;
+      inset: -30%;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0;
+      background: repeating-conic-gradient(from 0deg at 50% 50%,
+                  rgba(255, 255, 255, .30) 0deg .5deg, transparent .5deg 7.5deg);
+      -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 12%, #000 68%);
+      mask-image: radial-gradient(circle at 50% 50%, transparent 12%, #000 68%);
+      animation: w3Spin 22s linear infinite;
+      transition: opacity .25s ease
+    }
+
+    .w3-wrap[data-w3mode="warp"] .w3-warp { opacity: .52 }
+
+    /* 记忆浪潮：水面涟漪光纹 */
+    .w3-wave {
+      position: absolute;
+      left: -20%;
+      right: -20%;
+      bottom: -22%;
+      height: 90%;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(ellipse at 50% 62%, rgba(6, 182, 212, .22) 0%, transparent 52%),
+                  repeating-radial-gradient(ellipse at 50% 62%, transparent 0 46px, rgba(124, 92, 255, .14) 46px 47px, transparent 47px 92px);
+      animation: w3Ripple 7s ease-in-out infinite alternate;
+      transition: opacity .25s ease
+    }
+
+    @keyframes w3Ripple {
+      from { transform: scale(.92) }
+      to { transform: scale(1.12) }
+    }
+
+    .w3-wrap[data-w3mode="wave"] .w3-wave { opacity: .85 }
+
+    .w3-aura {
+      position: absolute;
+      inset: -35%;
+      z-index: 0;
+      pointer-events: none;
+      opacity: .75;
+      background: conic-gradient(from 0deg, transparent 0deg, rgba(124, 92, 255, .26) 65deg,
+                  transparent 135deg, rgba(236, 72, 153, .22) 215deg, transparent 290deg, rgba(6, 182, 212, .16) 340deg);
+      filter: blur(42px);
+      animation: w3Spin 26s linear infinite
+    }
+
+    @keyframes w3Spin { to { transform: rotate(360deg) } }
+
+    .w3-orbit {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 620px;
+      height: 620px;
+      margin: -310px 0 0 -310px;
+      border: 1px solid rgba(167, 139, 250, .22);
+      border-radius: 50%;
+      z-index: 1;
+      pointer-events: none;
+      box-shadow: 0 0 70px rgba(124, 92, 255, .14), inset 0 0 70px rgba(236, 72, 153, .08);
+      animation: w3Orbit 26s linear infinite
+    }
+
+    .w3-orbit.o2 {
+      width: 820px;
+      height: 340px;
+      margin: -170px 0 0 -410px;
+      border-color: rgba(6, 182, 212, .14);
+      animation: w3Orbit 34s linear infinite reverse
+    }
+
+    @keyframes w3Orbit { to { transform: rotate(360deg) } }
+
+    .w3-dust { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden }
+
+    .w3-dot {
+      position: absolute;
+      width: var(--sz, 3px);
+      height: var(--sz, 3px);
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 8px 1px rgba(167, 139, 250, .85);
+      animation: w3Float var(--dur, 7s) ease-in-out infinite alternate, w3Twinkle var(--tw, 3s) ease-in-out infinite;
+      opacity: .45
+    }
+
+    @keyframes w3Float {
+      from { transform: translate3d(0, 0, 0) scale(.6) }
+      to { transform: translate3d(var(--dx, 14px), var(--dy, -30px), 0) scale(1.25) }
+    }
+
+    @keyframes w3Twinkle {
+      0%, 100% { opacity: .18 }
+      50% { opacity: .95 }
+    }
+
+    .w3-beam {
+      position: absolute;
+      top: -45%;
+      bottom: -45%;
+      left: -40%;
+      width: 30%;
+      z-index: 1;
+      pointer-events: none;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .10), transparent);
+      transform: rotate(22deg);
+      animation: w3Sweep 10s ease-in-out infinite
+    }
+
+    @keyframes w3Sweep {
+      0%, 12% { left: -40% }
+      72%, 100% { left: 118% }
+    }
+
+    /* 前景散景星尘：浮在照片之前，制造前后穿插的空间纵深 */
+    .w3-fore {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      overflow: hidden
+    }
+
+    .w3-fdot {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 255, 255, .95) 0%, rgba(167, 139, 250, .42) 44%, transparent 72%);
+      filter: blur(var(--fb, 2px));
+      opacity: var(--fo, .34);
+      will-change: transform;
+      animation: w3ForeFloat var(--fd, 16s) ease-in-out infinite alternate
+    }
+
+    @keyframes w3ForeFloat {
+      from { transform: translate3d(0, 0, 0) scale(.8) }
+      to { transform: translate3d(var(--fx, 26px), var(--fy, -34px), 0) scale(1.35) }
+    }
+
+    .w3-stage {
+      position: relative;
+      z-index: 2;
+      height: min(66vh, 560px);
+      min-height: 400px;
+      perspective: 820px;
+      perspective-origin: 50% 50%;
+      overflow: hidden;
+      touch-action: none;
+      cursor: grab
+    }
+
+    .w3-stage:active { cursor: grabbing }
+
+    .w3-world {
+      position: absolute;
+      inset: 0;
+      transform-style: preserve-3d;
+      will-change: transform
+    }
+
+    .w3-card {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 176px;
+      height: 128px;
+      margin: -64px 0 0 -88px;
+      padding: 0;
+      border: 1px solid rgba(255, 255, 255, .42);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #12182c;
+      cursor: pointer;
+      will-change: transform, opacity;
+      backface-visibility: hidden;
+      box-shadow: 0 16px 42px rgba(0, 0, 0, .68), 0 0 14px rgba(124, 92, 255, .16),
+                  inset 0 1px 0 rgba(255, 255, 255, .32)
+    }
+
+    /* 只对远景卡片启用景深虚化，避免全卡片滤镜拖慢帧率 */
+    .w3-card.dof { filter: blur(var(--blur, 0px)) }
+
+    /* 高亮卡片斜向流光扫过，制造真实玻璃/全息质感 */
+    .w3-sheen {
+      position: absolute;
+      inset: -60% -130%;
+      z-index: 4;
+      pointer-events: none;
+      opacity: 0;
+      background: linear-gradient(112deg, transparent 41%, rgba(255, 255, 255, .34) 50%, transparent 59%)
+    }
+
+    .w3-card.hot .w3-sheen { opacity: 1; animation: w3Sheen 2.6s ease-in-out infinite }
+
+    @keyframes w3Sheen {
+      from { transform: translateX(-52%) }
+      to { transform: translateX(52%) }
+    }
+
+    /* 远处照片加深暗罩，营造近亮远暗的太空景深（逐帧变化，不加 transition 避免重绘抖动） */
+    .w3-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: #030510;
+      opacity: var(--shade, 0)
+    }
+
+    .w3-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, .48), rgba(255, 255, 255, .08) 42%, transparent 68%);
+      opacity: 0
+    }
+
+    .w3-card.hot::before { opacity: 0 }
+    .w3-card.hot::after { opacity: 1 }
+
+    .w3-dense .w3-card {
+      width: 152px;
+      height: 110px;
+      margin: -55px 0 0 -76px
+    }
+
+    .w3-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none
+    }
+
+    .w3-cap {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 16px 8px 5px;
+      background: linear-gradient(transparent, rgba(4, 6, 14, .88));
+      color: #fff;
+      text-align: left;
+      letter-spacing: .3px
+    }
+
+    .w3-cap b { display: block; font: 600 11px var(--font); line-height: 1.3 }
+    .w3-cap i { display: block; font: 500 9px var(--mono); font-style: normal; opacity: .68; margin-top: 1px }
+
+    .w3-card.hot {
+      border-color: #fff;
+      box-shadow: 0 0 0 1.5px #fff, 0 0 48px rgba(124, 92, 255, .95), 0 0 96px rgba(236, 72, 153, .55), 0 24px 54px rgba(0, 0, 0, .62)
+    }
+
+    .w3-badge {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(12, 16, 32, .62);
+      border: 1px solid rgba(255, 255, 255, .16);
+      color: rgba(255, 255, 255, .86);
+      font: 600 11px var(--font);
+      pointer-events: none
+    }
+
+    .w3-hud {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none
+    }
+
+    .w3-tip {
+      font: 500 11px var(--font);
+      color: rgba(255, 255, 255, .72);
+      letter-spacing: .3px
+    }
+
+    /* 特效切换条：4 种 3D 展示形态 */
+    .w3-modes {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      z-index: 3;
+      pointer-events: none
+    }
+
+    .w3-mode {
+      pointer-events: auto;
+      flex: 1 1 0;
+      max-width: 148px;
+      height: 30px;
+      padding: 0 8px;
+      border: 1px solid rgba(255, 255, 255, .22);
+      border-radius: 9px;
+      background: rgba(12, 16, 32, .66);
+      color: rgba(255, 255, 255, .82);
+      font: 600 11px var(--font);
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      white-space: nowrap
+    }
+
+    .w3-mode:hover { border-color: rgba(255, 255, 255, .6); color: #fff }
+
+    .w3-mode.on {
+      border-color: rgba(167, 139, 250, .9);
+      background: linear-gradient(135deg, rgba(124, 92, 255, .62), rgba(236, 72, 153, .38));
+      color: #fff;
+      box-shadow: 0 0 18px rgba(124, 92, 255, .42)
+    }
+
+    .w3-hud-btns { display: flex; align-items: center; gap: 8px; pointer-events: auto }
+
+    .w3-shuffle,
+    .w3-fullbtn {
+      pointer-events: auto;
+      height: 28px;
+      padding: 0 11px;
+      border: 1px solid rgba(255, 255, 255, .24);
+      border-radius: 8px;
+      background: rgba(12, 16, 32, .62);
+      color: #fff;
+      font: 600 11px var(--font);
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      white-space: nowrap;
+      transition: background .2s, border-color .2s, transform .2s
+    }
+
+    .w3-shuffle:hover,
+    .w3-fullbtn:hover {
+      background: rgba(124, 92, 255, .42);
+      border-color: rgba(255, 255, 255, .62);
+      transform: translateY(-1px)
+    }
+
+    .w3-fullbtn { border-color: rgba(124, 92, 255, .65); background: rgba(124, 92, 255, .28) }
+
+    /* 全屏浏览（原生 Fullscreen + 不支持时的 fixed 兜底） */
+    .w3-wrap.w3-fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      border: 0;
+      border-radius: 0;
+      display: flex;
+      flex-direction: column
+    }
+
+    .w3-wrap.w3-fullscreen .w3-stage {
+      height: 100vh;
+      height: 100dvh;
+      min-height: 0;
+      perspective: 1050px
+    }
+
+    /* 全屏下照片放大铺开，铺满屏幕并略有溢出 */
+    .w3-wrap.w3-fullscreen.w3-dense .w3-card {
+      width: 196px;
+      height: 143px;
+      margin: -71.5px 0 0 -98px
+    }
+
+    .w3-wrap.w3-fullscreen.w3-dense[data-w3mode="flow"] .w3-card {
+      width: 228px;
+      height: 166px;
+      margin: -83px 0 0 -114px
+    }
+
+    .w3-wrap.w3-fullscreen .w3-modes { bottom: 66px; left: 22px; right: 22px }
+    .w3-wrap.w3-fullscreen .w3-mode { max-width: 190px; height: 32px; font-size: 12px }
+    .w3-wrap.w3-fullscreen .w3-hud { bottom: 20px; left: 22px; right: 22px }
+    .w3-wrap.w3-fullscreen .w3-badge { top: 20px; left: 22px }
+    .w3-wrap.w3-fullscreen .w3-tip { font-size: 12px }
+
+    /* 空状态 */
+    .a-empty {
+      text-align: center;
+      padding: 64px 20px;
+      border: 1px dashed var(--hairline);
+      border-radius: 16px;
+      background: var(--glass)
+    }
+
+    .a-empty .e-ic {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 14px;
+      display: grid;
+      place-items: center;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--violet), #ec4899);
+      color: #fff
+    }
+
+    .a-empty .e-ic svg { width: 24px; height: 24px }
+    .a-empty h2 { margin: 0 0 6px; font-size: 16px }
+    .a-empty p { margin: 0 0 18px; font-size: 13px; color: var(--muted) }
+
+    /* 弹窗 */
+    .m-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(6, 9, 20, .68);
+      backdrop-filter: blur(6px)
+    }
+
+    .m-mask.show { display: flex }
+
+    .m-panel {
+      width: 100%;
+      max-width: 480px;
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+      background: var(--surface, var(--bg));
+      border: 1px solid var(--hairline);
+      border-radius: 16px;
+      padding: 18px
+    }
+
+    .m-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px
+    }
+
+    .m-head h3 { margin: 0; font-size: 16px }
+
+    .m-close {
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 8px;
+      background: var(--glass);
+      color: var(--muted);
+      cursor: pointer
+    }
+
+    .m-close svg { width: 16px; height: 16px }
+
+    .m-field { display: block; margin-bottom: 12px }
+
+    .m-field > span {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted)
+    }
+
+    .m-field input,
+    .m-field textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--hairline);
+      border-radius: 9px;
+      background: var(--glass);
+      color: var(--text);
+      font: 13px var(--font);
+      outline: none
+    }
+
+    .m-field input:focus,
+    .m-field textarea:focus { border-color: var(--violet) }
+    .m-field textarea { min-height: 76px; resize: vertical; line-height: 1.5 }
+
+    .m-drop {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 88px;
+      border: 1px dashed var(--hairline);
+      border-radius: 12px;
+      background: var(--glass);
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+      text-align: center;
+      transition: border-color .15s
+    }
+
+    .m-drop:hover, .m-drop.over { border-color: var(--violet) }
+    .m-drop svg { width: 22px; height: 22px; color: var(--violet) }
+
+    .m-previews {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 10px
+    }
+
+    .m-previews:empty { display: none }
+
+    .m-thumb {
+      position: relative;
+      aspect-ratio: 1;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--hairline)
+    }
+
+    .m-thumb img { width: 100%; height: 100%; object-fit: cover; display: block }
+
+    .m-thumb button {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 20px;
+      height: 20px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, .65);
+      color: #fff;
+      cursor: pointer
+    }
+
+    .m-thumb button svg { width: 12px; height: 12px }
+
+    .m-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px
+    }
+
+    .m-tip {
+      margin: 0 0 10px;
+      font-size: 12px;
+      color: #ff5b6e;
+      display: none
+    }
+
+    .m-tip.show { display: block }
+
+    /* 大图 */
+    .l-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(4, 6, 14, .9)
+    }
+
+    .l-mask.show { display: flex }
+
+    .l-mask img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 8px
+    }
+
+    .l-close {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, .12);
+      color: #fff;
+      cursor: pointer
+    }
+
+    .l-close svg { width: 18px; height: 18px }
+
+    @media (max-width: 640px) {
+      .topbar { padding: 12px 14px }
+      .album { padding: 16px 14px 40px }
+      .a-head { align-items: center }
+      .a-head h1 { font-size: 20px }
+      .a-btn { height: 36px; padding: 0 12px; font-size: 12px }
+      .a-years { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px }
+      .a-year { flex: none }
+      .a-moment { padding: 12px }
+      .a-line { padding-left: 18px }
+      .a-moment::before { left: -23px }
+      .a-tab { padding: 0 14px }
+      .w3-stage { height: 54vh; min-height: 340px; perspective: 720px }
+      .w3-card { width: 124px; height: 90px; margin: -45px 0 0 -62px }
+      .w3-dense .w3-card { width: 106px; height: 78px; margin: -39px 0 0 -53px }
+      .w3-wrap.w3-fullscreen .w3-stage { perspective: 820px }
+      .w3-wrap.w3-fullscreen.w3-dense .w3-card { width: 148px; height: 108px; margin: -54px 0 0 -74px }
+      .w3-wrap.w3-fullscreen.w3-dense[data-w3mode="flow"] .w3-card { width: 176px; height: 128px; margin: -64px 0 0 -88px }
+      .w3-modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; bottom: 54px; left: 8px; right: 8px }
+      .w3-mode { max-width: none; width: 100%; height: 28px; padding: 0 2px; font-size: 10px }
+      .w3-wrap.w3-fullscreen .w3-modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; bottom: 66px; left: 14px; right: 14px }
+      .w3-wrap.w3-fullscreen .w3-mode { max-width: none }
+      .w3-shuffle, .w3-fullbtn { padding: 0 8px; font-size: 10px }
+      .w3-tip { font-size: 10px }
+      .m-panel { padding: 14px }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="bg-aurora"></div>
+  <div class="bg-grain"></div>
+  <header class="topbar">
+    <a class="brand" href="https://smf0707.github.io/manford-blog/">
+      <span class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+          stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <circle cx="8.5" cy="8.5" r="1.5" />
+          <path d="M21 15l-5-5L5 21" />
+        </svg>
+      </span>
+      <span>时光相册<small>MANFORD · 小程序</small></span>
+    </a>
+    <div class="links">
+      <a href="https://smf0707.github.io/manford-blog/">&larr; 返回博客</a>
+    </div>
+  </header>
+
+  <main class="album">
+    <div class="a-head">
+      <div>
+        <h1>时光相册</h1>
+        <p class="a-sub" id="aSub">把值得记住的片刻，留在时间里</p>
+      </div>
+      <button class="a-btn" id="aAdd" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+          stroke-linejoin="round">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        记录此刻
+      </button>
+    </div>
+    <div class="a-tabs" id="aTabs">
+      <button class="a-tab on" type="button" data-tab="wall">一眼认得</button>
+      <button class="a-tab" type="button" data-tab="timeline">时间轴</button>
+    </div>
+    <div class="a-years" id="aYears"></div>
+    <div id="aTimeline"></div>
+  </main>
+
+  <div class="m-mask" id="aModal">
+    <div class="m-panel" role="dialog" aria-modal="true" aria-label="记录此刻">
+      <div class="m-head">
+        <h3>记录此刻</h3>
+        <button class="m-close" id="aCancelTop" type="button" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <p class="m-tip" id="aTip"></p>
+      <div class="m-drop" id="aDrop">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+          stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <circle cx="8.5" cy="8.5" r="1.5" />
+          <path d="M21 15l-5-5L5 21" />
+        </svg>
+        <span>点击选择或拖入照片（可多选，最多 9 张）</span>
+      </div>
+      <div class="m-previews" id="aPreviews"></div>
+      <label class="m-field"><span>日期</span><input type="date" id="aDate" /></label>
+      <label class="m-field"><span>标题</span><input type="text" id="aTitle" maxlength="40"
+          placeholder="给这一刻起个名字" /></label>
+      <label class="m-field"><span>心情 / 记录</span><textarea id="aText" maxlength="500"
+          placeholder="写下当时的心情与故事"></textarea></label>
+      <div class="m-foot">
+        <button class="a-btn ghost" id="aCancel" type="button">取消</button>
+        <button class="a-btn" id="aSave" type="button">保存回忆</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="l-mask" id="aLight">
+    <button class="l-close" id="aLightClose" type="button" aria-label="关闭大图">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M18 6L6 18M6 6l12 12" />
+      </svg>
+    </button>
+    <img id="aLightImg" alt="照片预览" />
+    <button class="a-btn" id="aLightGo" type="button" style="position:fixed;bottom:22px;left:50%;transform:translateX(-50%)">在时间轴中查看</button>
+  </div>
+
+  <input type="file" id="aFile" accept="image/*" multiple hidden />
+
+  <script>
+    /* 同步博客皮肤：读取博客存的主题（nebula-theme）并应用 */
+    try {
+      var _t = localStorage.getItem('nebula-theme');
+      if (_t && _t !== 'dark') document.documentElement.setAttribute('data-theme', _t);
+    } catch (e) {}
+
+    (function () {
+      var DB_NAME = 'manford-timeline', STORE = 'moments';
+      var db = null, items = [], curYear = 'all', curTab = location.hash === '#timeline' ? 'timeline' : 'wall', lightId = null, staged = [];
+
+      /* 演示照片：30 张本地压缩小图（demo/d01..d30.jpg，共约 180KB），仅在没有真实回忆时填充 3D 矩阵 */
+      var DEMO = [
+        { d: '2026.08.18', t: '夏末' },
+        { d: '2026.07.04', t: '海风' },
+        { d: '2026.05.20', t: '傍晚' },
+        { d: '2026.04.12', t: '春末的光' },
+        { d: '2026.03.08', t: '午后的街角' },
+        { d: '2026.01.27', t: '归途' },
+        { d: '2025.12.25', t: '雪夜' },
+        { d: '2025.11.21', t: '深夜的窗' },
+        { d: '2025.10.05', t: '远行' },
+        { d: '2025.09.16', t: '山色' },
+        { d: '2025.08.17', t: '海边的风' },
+        { d: '2025.07.02', t: '盛夏' },
+        { d: '2025.06.11', t: '晴空' },
+        { d: '2025.05.19', t: '山间' },
+        { d: '2025.04.03', t: '花开' },
+        { d: '2025.02.14', t: '暖光' },
+        { d: '2024.12.28', t: '年末' },
+        { d: '2024.11.09', t: '落叶' },
+        { d: '2024.09.14', t: '旧时光' },
+        { d: '2024.08.08', t: '潮汐' },
+        { d: '2024.06.01', t: '初见' },
+        { d: '2024.05.02', t: '在路上' },
+        { d: '2024.04.20', t: '雨后' },
+        { d: '2024.03.17', t: '清晨' },
+        { d: '2024.02.10', t: '那年冬天' },
+        { d: '2023.12.31', t: '跨年' },
+        { d: '2023.10.02', t: '秋日' },
+        { d: '2023.08.19', t: '旧街' },
+        { d: '2023.06.22', t: '微风' },
+        { d: '2023.04.05', t: '纪念' }
+      ].map(function (x, i) {
+        return { src: 'demo/d' + String(i + 1).padStart(2, '0') + '.jpg', date: x.d, title: x.t };
+      });
+
+      var w3 = {
+        raf: 0, cards: [], hot: -1, hover: -1,
+        px: 0, py: 0, drag: false,
+        ax: 0, ay: 0, cx: 0, cy: 0,
+        full: false, act: 0, tour: -1, tourAt: 0,
+        spinY: 0, spinX: -0.16, R: 290, tR: 290, hold: false, spinV: 1, gx: -1, gy: -1,
+        rect: null, sx: 1, sy: 1, tsx: 1, tsy: 1, fsc: 1, tfsc: 1,
+        mode: 'sphere', focus: 0, intro: 0, burst: 0, trans: 0, lastFlash: -1,
+        lastFrame: 0, slow: 0, frameN: 0
+      };
+
+      var W3_MODES = {
+        sphere: '星球漫游', ring: '环幕影院', helix: '银河螺旋', flow: '封面长廊',
+        warp: '虫洞穿越', cube: '时光魔方', wave: '记忆浪潮', torus: '星环光轨'
+      };
+      /* 每种形态的星云主色 / 辅色 / 点缀色 */
+      /* 时光魔方 6 个面的法线 / 横轴 / 纵轴 */
+      var CUBE_BASIS = [
+        [[0,0,1],[1,0,0],[0,1,0]], [[1,0,0],[0,0,-1],[0,1,0]],
+        [[0,0,-1],[-1,0,0],[0,1,0]], [[-1,0,0],[0,0,1],[0,1,0]],
+        [[0,1,0],[1,0,0],[0,0,-1]], [[0,-1,0],[1,0,0],[0,0,1]]
+      ];
+      var W3_PAL = {
+        sphere: [[.48,.30,1.0],[.93,.28,.62],[.02,.72,.94]],
+        ring:   [[.05,.66,.95],[.42,.34,1.0],[.98,.36,.72]],
+        helix:  [[.92,.24,.62],[.42,.28,1.0],[1.0,.70,.30]],
+        flow:   [[.60,.30,1.0],[.98,.30,.66],[.16,.82,.96]],
+        warp:   [[.10,.80,1.0],[.62,.26,1.0],[1.0,.38,.78]],
+        cube:   [[.34,.44,1.0],[.12,.86,.86],[.98,.66,.24]],
+        wave:   [[.02,.74,.92],[.30,.40,1.0],[.34,.96,.78]],
+        torus:  [[.98,.46,.24],[.84,.24,.78],[.24,.78,1.0]]
+      };
+
+      /* 原生 WebGL 深空星云：实时 FBM 星云 + 三层视差星点 + 光爆，无外部依赖；不支持时返回 null 由 CSS 光晕兜底 */
+      var w3GL = (function () {
+        var VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.0,1.0);}';
+        var FS = [
+          'precision mediump float;',
+          'uniform vec2 u_res;uniform float u_t;uniform vec2 u_m;uniform float u_mode;uniform float u_burst;',
+          'uniform vec3 u_cA;uniform vec3 u_cB;uniform vec3 u_cC;',
+          'float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}',
+          'float noise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.0-2.0*f);',
+          'return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),u.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),u.x),u.y);}',
+          'float fbm(vec2 p){float v=0.0,a=0.55;for(int k=0;k<3;k++){v+=a*noise(p);p=p*2.05+vec2(1.7,9.2);a*=0.5;}return v;}',
+          'float stars(vec2 uv,float sc,float t){vec2 g=uv*sc;vec2 id=floor(g),f=fract(g)-0.5;float h=hash(id);',
+          'vec2 o=vec2(hash(id+7.1),hash(id+19.3))-0.5;float d=length(f-o*0.65);',
+          'float sz=mix(0.018,0.058,fract(h*13.7));float core=smoothstep(sz,0.0,d);',
+          'return core*(0.5+0.5*sin(t*(1.5+h*4.0)+h*30.0))*step(0.86,h);}',
+          'void main(){',
+          'vec2 uv=(gl_FragCoord.xy-0.5*u_res)/u_res.y;vec2 m=u_m*0.06;float t=u_t;',
+          'vec3 cA=u_cA,cB=u_cB,cC=u_cC;',
+          'float r=length(uv),a=atan(uv.y,uv.x);float sw=a+r*2.2-t*0.06;',
+          'vec2 q=vec2(cos(sw),sin(sw))*r;vec2 np=q*2.1+m+vec2(t*0.04,-t*0.025);',
+          'float f1=fbm(np);float f2=fbm(np*1.7+vec2(f1*1.6,-f1*1.2)+t*0.02);',
+          'float neb=smoothstep(0.32,0.88,f2)*smoothstep(1.35,0.15,r);',
+          'vec3 col=cA*neb*0.40+cB*pow(neb,2.2)*0.32+cC*smoothstep(0.55,0.95,f1)*neb*0.30;',
+          'col+=(cA*0.45+vec3(0.28,0.24,0.44))*exp(-r*3.8)*0.30;',
+          'float rays=pow(max(0.0,sin(a*6.0+t*0.22+f1*2.0)),8.0)*exp(-r*1.9);',
+          'col+=mix(cA,cB,0.5)*rays*0.14;',
+          'if(u_mode>4.5&&u_mode<5.5){float sp=pow(max(0.0,sin(a*30.0+sin(r*6.0-t*3.0))),18.0)*smoothstep(0.06,0.7,r);col+=(cA+cC)*sp*0.30;}',
+          'vec2 suv=uv*(1.0+r*0.12)+m*(1.0+r*0.5);',
+          'float s=stars(suv+vec2(t*0.004,0.0),22.0,t)*0.72',
+          '+stars(suv*1.7-vec2(0.0,t*0.003),40.0,t*1.3)*0.90;',
+          'col+=vec3(0.85,0.90,1.0)*s;',
+          'col+=(cA+cB)*0.35*u_burst*exp(-r*1.2);',
+          'col*=1.0-smoothstep(0.55,1.25,r)*0.55;',
+          'gl_FragColor=vec4(col+vec3(0.008,0.012,0.032),1.0);}'
+        ].join('\n');
+        var gl = null, prog = null, u = {}, canvas = null, wrap = null, w = 0, h = 0, off = false;
+        function compile(type, src) {
+          var sh = gl.createShader(type);
+          gl.shaderSource(sh, src); gl.compileShader(sh);
+          if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) return null;
+          return sh;
+        }
+        return {
+          init: function (container) {
+            try {
+              canvas = document.createElement('canvas');
+              canvas.className = 'w3-gl';
+              wrap = container;
+              gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' })
+                || canvas.getContext('experimental-webgl');
+              if (!gl) return false;
+              /* 软件渲染（SwiftShader / llvmpipe）下跳过 WebGL，避免移动端与无头环境卡顿 */
+              var dbg = gl.getExtension('WEBGL_debug_renderer_info');
+              var renderer = String((dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) || '');
+              if (/swiftshader|llvmpipe|software|softpipe/i.test(renderer)) return false;
+              var vs = compile(gl.VERTEX_SHADER, VS), fs = compile(gl.FRAGMENT_SHADER, FS);
+              if (!vs || !fs) return false;
+              prog = gl.createProgram();
+              gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+              if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
+              gl.useProgram(prog);
+              var buf = gl.createBuffer();
+              gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+              gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+              var loc = gl.getAttribLocation(prog, 'p');
+              gl.enableVertexAttribArray(loc);
+              gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+              u.res = gl.getUniformLocation(prog, 'u_res');
+              u.t = gl.getUniformLocation(prog, 'u_t');
+              u.m = gl.getUniformLocation(prog, 'u_m');
+              u.mode = gl.getUniformLocation(prog, 'u_mode');
+              u.burst = gl.getUniformLocation(prog, 'u_burst');
+              u.cA = gl.getUniformLocation(prog, 'u_cA');
+              u.cB = gl.getUniformLocation(prog, 'u_cB');
+              u.cC = gl.getUniformLocation(prog, 'u_cC');
+              container.insertBefore(canvas, container.firstChild);
+              this.resize();
+              return true;
+            } catch (e) { return false; }
+          },
+          resize: function () {
+            if (!gl || !wrap || !canvas) return;
+            var cw = Math.max(1, wrap.clientWidth), ch = Math.max(1, wrap.clientHeight);
+            var scale = Math.min(0.48, 620 / cw, 400 / ch);
+            w = Math.max(2, Math.round(cw * scale));
+            h = Math.max(2, Math.round(ch * scale));
+            if (canvas.width !== w || canvas.height !== h) {
+              canvas.width = w; canvas.height = h;
+              gl.viewport(0, 0, w, h);
+            }
+          },
+          disable: function () {
+            off = true;
+            if (canvas) canvas.style.display = 'none';
+          },
+          draw: function (t, mx, my, mode, burst, pal) {
+            if (!gl || off) return;
+            gl.useProgram(prog);
+            gl.uniform2f(u.res, w, h);
+            gl.uniform1f(u.t, t);
+            gl.uniform2f(u.m, mx, my);
+            gl.uniform1f(u.mode, mode);
+            gl.uniform1f(u.burst, burst);
+            gl.uniform3fv(u.cA, pal[0]);
+            gl.uniform3fv(u.cB, pal[1]);
+            gl.uniform3fv(u.cC, pal[2]);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          }
+        };
+      })();
+
+      var $ = function (id) { return document.getElementById(id); };
+
+      function svgTrash() {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+          + '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>';
+      }
+      function svgClose() {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+          + '<path d="M18 6L6 18M6 6l12 12"/></svg>';
+      }
+      function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+      function today() {
+        var d = new Date();
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+
+      /* IndexedDB：照片以压缩后的 dataURL 存储，避免 localStorage 容量限制 */
+      function openDB(cb) {
+        if (!window.indexedDB) { cb(null); return; }
+        var req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = function () {
+          var d = req.result;
+          if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: 'id', autoIncrement: true });
+        };
+        req.onsuccess = function () { cb(req.result); };
+        req.onerror = function () { cb(null); };
+      }
+
+      function load(cb) {
+        if (!db) { cb([]); return; }
+        var tx = db.transaction(STORE, 'readonly'), out = [];
+        tx.objectStore(STORE).openCursor().onsuccess = function (e) {
+          var c = e.target.result;
+          if (c) { out.push(c.value); c.continue(); }
+          else cb(out);
+        };
+        tx.onerror = function () { cb([]); };
+      }
+
+      function put(rec, cb) {
+        if (!db) { cb(false); return; }
+        var tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).put(rec);
+        tx.oncomplete = function () { cb(true); };
+        tx.onerror = function () { cb(false); };
+      }
+
+      function del(id, cb) {
+        if (!db) { cb(false); return; }
+        var tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).delete(id);
+        tx.oncomplete = function () { cb(true); };
+        tx.onerror = function () { cb(false); };
+      }
+
+      function compress(file, cb) {
+        var fr = new FileReader();
+        fr.onerror = function () { cb(null); };
+        fr.onload = function () {
+          var img = new Image();
+          img.onerror = function () { cb(null); };
+          img.onload = function () {
+            var max = 1280, w = img.width, h = img.height;
+            if (w > max || h > max) {
+              var r = Math.min(max / w, max / h);
+              w = Math.round(w * r); h = Math.round(h * r);
+            }
+            var cv = document.createElement('canvas');
+            cv.width = w; cv.height = h;
+            cv.getContext('2d').drawImage(img, 0, 0, w, h);
+            try { cb(cv.toDataURL('image/jpeg', 0.82)); } catch (e) { cb(null); }
+          };
+          img.src = fr.result;
+        };
+        fr.readAsDataURL(file);
+      }
+
+      function tip(msg) {
+        var el = $('aTip');
+        el.textContent = msg || '';
+        el.classList.toggle('show', !!msg);
+      }
+
+      function renderPreviews() {
+        $('aPreviews').innerHTML = staged.map(function (src, i) {
+          return '<div class="m-thumb"><img src="' + src + '" alt="待保存照片 ' + (i + 1) + '" />'
+            + '<button type="button" data-rm="' + i + '" aria-label="移除照片">' + svgClose() + '</button></div>';
+        }).join('');
+      }
+
+      function addFiles(files) {
+        var list = Array.prototype.slice.call(files || []).filter(function (f) { return /^image\//.test(f.type); });
+        if (!list.length) { tip('请选择图片文件'); return; }
+        if (staged.length + list.length > 9) { tip('单条回忆最多 9 张照片'); }
+        list = list.slice(0, Math.max(0, 9 - staged.length));
+        var done = 0;
+        list.forEach(function (f) {
+          if (f.size > 20 * 1024 * 1024) { tip('单张照片请小于 20MB'); done++; return; }
+          compress(f, function (data) {
+            if (data) staged.push(data);
+            done++;
+            if (done === list.length) {
+              renderPreviews();
+              if (staged.length) tip('');
+              $('aSave').disabled = false;
+            }
+          });
+        });
+        $('aSave').disabled = true;
+      }
+
+      function openModal() {
+        staged = [];
+        renderPreviews();
+        tip('');
+        $('aDate').value = today();
+        $('aTitle').value = '';
+        $('aText').value = '';
+        $('aSave').disabled = false;
+        $('aModal').classList.add('show');
+      }
+
+      function closeModal() {
+        $('aModal').classList.remove('show');
+      }
+
+      function save() {
+        var date = $('aDate').value || today();
+        var title = $('aTitle').value.trim();
+        var text = $('aText').value.trim();
+        if (!staged.length && !title && !text) { tip('至少添加一张照片，或填写标题与文字'); return; }
+        $('aSave').disabled = true;
+        put({ date: date, title: title, text: text, photos: staged, created: Date.now() }, function (ok) {
+          if (!ok) { tip('保存失败，请检查浏览器本地存储权限'); $('aSave').disabled = false; return; }
+          closeModal();
+          load(render);
+        });
+      }
+
+      function render(data) {
+        w3Stop();
+        items = data.slice().sort(function (a, b) {
+          if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+          return (b.created || 0) - (a.created || 0);
+        });
+        var photos = items.reduce(function (n, m) { return n + (m.photos ? m.photos.length : 0); }, 0);
+        $('aSub').textContent = items.length
+          ? '共 ' + items.length + ' 条回忆 · ' + photos + ' 张照片 · 仅保存在本机浏览器'
+          : '把值得记住的片刻，留在时间里';
+
+        var years = [];
+        items.forEach(function (m) {
+          var y = String(m.date || '').slice(0, 4) || '未知';
+          if (years.indexOf(y) < 0) years.push(y);
+        });
+        years.sort().reverse();
+        if (curYear !== 'all' && years.indexOf(curYear) < 0) curYear = 'all';
+        $('aYears').style.display = items.length ? '' : 'none';
+        $('aYears').innerHTML = ['all'].concat(years).map(function (y) {
+          return '<button class="a-year' + (y === curYear ? ' on' : '') + '" type="button" data-y="' + y + '">'
+            + (y === 'all' ? '全部' : y + ' 年') + '</button>';
+        }).join('');
+
+        var view = curYear === 'all' ? items : items.filter(function (m) {
+          return String(m.date || '').slice(0, 4) === curYear;
+        });
+
+        if (curTab === 'wall') { renderWall(view); return; }
+
+        if (!view.length) {
+          $('aTimeline').innerHTML = '<div class="a-empty"><div class="e-ic">'
+            + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+            + '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>'
+            + '</div><h2>' + (items.length ? '这一年还没有回忆' : '还没有第一条回忆') + '</h2>'
+            + '<p>上传照片、写下日期与心情，时间轴会自动按年月整理</p>'
+            + '<button class="a-btn" id="aEmptyAdd" type="button">记录此刻</button></div>';
+          var btn = $('aEmptyAdd');
+          if (btn) btn.addEventListener('click', openModal);
+          return;
+        }
+
+        var groups = [], map = {};
+        view.forEach(function (m) {
+          var y = String(m.date || '').slice(0, 4) || '未知';
+          if (!map[y]) { map[y] = []; groups.push(y); }
+          map[y].push(m);
+        });
+
+        $('aTimeline').innerHTML = groups.map(function (y) {
+          return '<section class="a-group"><div class="a-gtitle">' + y + ' 年</div><div class="a-line">'
+            + map[y].map(function (m) {
+              var ps = m.photos || [];
+              var cls = ps.length === 1 ? 'one' : (ps.length <= 4 ? 'two' : 'many');
+              var photos = ps.length ? '<div class="a-photos ' + cls + '">' + ps.map(function (src) {
+                return '<button class="a-photo" type="button" data-img="' + src + '" aria-label="查看大图"><img src="' + src + '" alt="回忆照片" /></button>';
+              }).join('') + '</div>' : '';
+              var d = String(m.date || '').replace(/-/g, '.');
+              return '<article class="a-moment" data-mid="' + m.id + '">'
+                + '<div class="a-meta"><div><div class="a-date">' + esc(d) + '</div>'
+                + (m.title ? '<h3 class="a-title">' + esc(m.title) + '</h3>' : '') + '</div>'
+                + '<button class="a-del" type="button" data-del="' + m.id + '" aria-label="删除这条回忆">' + svgTrash() + '</button></div>'
+                + photos
+                + (m.text ? '<p class="a-text">' + esc(m.text) + '</p>' : '')
+                + '</article>';
+            }).join('')
+            + '</div></section>';
+        }).join('');
+      }
+
+      function w3Stop() {
+        if (w3.raf) { cancelAnimationFrame(w3.raf); w3.raf = 0; }
+        w3.hot = -1; w3.hover = -1; w3.hold = false; w3.spinV = 1;
+      }
+
+      function w3Frame() {
+        if (curTab !== 'wall' || !$('w3World')) { w3.raf = 0; return; }
+        var now = Date.now();
+        var t = now * 0.00065;
+        /* 自适应降级：连续掉帧时关掉 WebGL 星云，保留 CSS 光晕兜底 */
+        var ft = performance.now();
+        if (w3.lastFrame && ft - w3.lastFrame > 48 && w3.frameN > 6) {
+          if (++w3.slow >= 2) w3GL.disable();
+        } else w3.slow = Math.max(0, w3.slow - 1);
+        w3.lastFrame = ft; w3.frameN++;
+        /* 镜头俯冲入场 + 光爆衰减，驱动 WebGL 星云与 DOM 镀层 */
+        w3.intro += (1 - w3.intro) * 0.055;
+        w3.burst *= 0.92;
+        w3.trans *= 0.955;
+        var wrap = document.querySelector('.w3-wrap');
+        var flash = Math.round(w3.burst * 100) / 100;
+        if (wrap && flash !== w3.lastFlash) {
+          w3.lastFlash = flash;
+          wrap.style.setProperty('--flash', flash < 0.01 ? '0' : (flash * 0.62).toFixed(2));
+        }
+        w3GL.draw(t * 1.6, w3.px, w3.py, Object.keys(W3_MODES).indexOf(w3.mode), w3.burst, W3_PAL[w3.mode] || W3_PAL.sphere);
+        /* 空闲自动巡游：与手动悬停共用同一份目标索引，避免互相覆盖 */
+        if (now - w3.act > 3800 && w3.cards.length && !w3.drag) {
+          if (w3.tour < 0 || now - w3.tourAt > 2600) {
+            w3.tourAt = now;
+            w3.tour = w3.tour < 0 ? 0 : (w3.tour + 1) % w3.cards.length;
+            w3.hover = w3.tour;
+          }
+        } else if (w3.tour >= 0) {
+          w3.tour = -1;
+          w3.hover = -1;
+        }
+        /* 悬停 class 变更统一在 rAF 内执行，杜绝 mousemove 里写 DOM */
+        if (w3.hover !== w3.hot) w3SetHot(w3.hover);
+        /* 自转速度平滑收放，悬停不再瞬间刹停产生顿挫 */
+        w3.spinV += ((w3.hold ? 0 : 1) - w3.spinV) * 0.1;
+        if (w3.spinV > 0.002) {
+          w3.spinY += (0.0032 + (w3.full ? 0.0011 : 0)) * w3.spinV;
+          w3.focus = (w3.focus + 0.042 * w3.spinV) % Math.max(1, w3.cards.length);
+        }
+        var sy = w3.spinY * (w3.mode === 'cube' ? 1.8 : 1) + w3.ay * 0.014;
+        var sx = w3.spinX + w3.ax * 0.008 + Math.sin(t * 0.5) * 0.07;
+        var cosY = Math.cos(sy), sinY = Math.sin(sy);
+        var cosX = Math.cos(sx), sinX = Math.sin(sx);
+        var ccx = w3.mode === 'cube' ? Math.cos(sx * 0.65) : 1;
+        var ssx = w3.mode === 'cube' ? Math.sin(sx * 0.65) : 0;
+        /* 全屏进出时半径与铺开比例平滑过渡，不产生画面突变 */
+        w3.R += (w3.tR - w3.R) * 0.12;
+        w3.sx += (w3.tsx - w3.sx) * 0.12;
+        w3.sy += (w3.tsy - w3.sy) * 0.12;
+        w3.fsc += (w3.tfsc - w3.fsc) * 0.12;
+        var R = w3.R, sxS = w3.sx, syS = w3.sy;
+        var introE = 1 - Math.pow(1 - w3.intro, 3);
+        /* 形态切换镜头编排：先拉远、星云重组、再俯冲推回 */
+        var transDip = w3.trans > 0.005 ? (1 - 0.22 * Math.sin((1 - w3.trans) * Math.PI)) : 1;
+        var camScale = w3.fsc * (0.62 + 0.38 * introE) * transDip * (1 + Math.sin(t * 0.45) * 0.018);
+        var fs = ' scale3d(' + camScale.toFixed(3) + ',' + camScale.toFixed(3) + ',1)';
+        w3.cx += (w3.px * -18 - w3.cx) * 0.07;
+        w3.cy += (w3.py * -14 - w3.cy) * 0.07;
+        var wt = 'translate3d(' + w3.cx.toFixed(1) + 'px,' + w3.cy.toFixed(1)
+          + 'px,0) rotateX(' + w3.ax.toFixed(2) + 'deg) rotateY(' + w3.ay.toFixed(2) + 'deg)' + fs;
+        if (wt !== w3.lastT) { w3.lastT = wt; $('w3World').style.transform = wt; }
+        /* 镜面高光由视差坐标直接推导，不再读 getBoundingClientRect（强制同步布局是卡顿主因） */
+        if (w3.hot >= 0) {
+          var gx = Math.round(50 + w3.px * 42), gy = Math.round(50 + w3.py * 42);
+          if (gx !== w3.gx || gy !== w3.gy) {
+            w3.gx = gx; w3.gy = gy;
+            w3.cards[w3.hot].el.style.setProperty('--gx', gx + '%');
+            w3.cards[w3.hot].el.style.setProperty('--gy', gy + '%');
+          }
+        }
+        var nCards = w3.cards.length;
+        for (var i = 0; i < nCards; i++) {
+          var c = w3.cards[i];
+          var x1, y2, z2, depth, sc, tiltX, tiltY, fade = 1;
+          if (w3.mode === 'warp') {
+            /* 虫洞穿越：照片沿隧道壁由远及近循环飞掠，配合径向速度线 */
+            var prog = (i / nCards + t * 0.24) % 1;
+            var angW = i * 2.39996 + prog * 0.8;
+            var radW = R * (w3.full ? 1.42 : 0.92);
+            x1 = Math.cos(angW) * radW * sxS;
+            y2 = Math.sin(angW) * radW * (w3.full ? 0.98 : 0.82) * syS;
+            z2 = -1500 * (1 - prog) + 140;
+            depth = prog;
+            sc = w3.full ? (0.56 + prog * 1.20) : (0.42 + prog * 0.92);
+            tiltY = -Math.cos(angW) * 14;
+            tiltX = Math.sin(angW) * 14;
+            fade = prog > 0.90 ? (1 - prog) / 0.10 : (prog < 0.08 ? prog / 0.08 : 1);
+          } else if (w3.mode === 'cube') {
+            /* 时光魔方：30 张照片贴在立方体 6 个面上，整体缓慢翻滚 */
+            var S = R * (w3.full ? 2.15 : 1.24);
+            var per = Math.ceil(nCards / 6);
+            var face = Math.min(5, Math.floor(i / per));
+            var k = i - face * per;
+            var gx = k < 3 ? (k - 1) * S * 0.34 : (k - 3.5) * S * 0.34;
+            var gy = (k < 3 ? -1 : 1) * S * 0.27;
+            var B = CUBE_BASIS[face];
+            var px = B[0][0] * S * 0.5 + B[1][0] * gx + B[2][0] * gy;
+            var py = B[0][1] * S * 0.5 + B[1][1] * gx + B[2][1] * gy;
+            var pz = B[0][2] * S * 0.5 + B[1][2] * gx + B[2][2] * gy;
+            var qx = px * cosY + pz * sinY;
+            var qz = -px * sinY + pz * cosY;
+            var qy = py * ccx - qz * ssx;
+            var qz2 = py * ssx + qz * ccx;
+            x1 = qx * sxS; y2 = qy * syS; z2 = qz2;
+            depth = Math.max(0, Math.min(1, (z2 + S * 1.1) / (S * 2.2)));
+            sc = 0.62 + depth * 0.62;
+            tiltY = (B[0][0] * cosY + B[0][2] * sinY) * -22;
+            tiltX = (B[0][1] * ccx - (-B[0][0] * sinY + B[0][2] * cosY) * ssx) * 22;
+          } else if (w3.mode === 'wave') {
+            /* 记忆浪潮：网格照片像水面一样起伏，俯视透视铺开 */
+            var cols = 6, rows = Math.ceil(nCards / cols);
+            var col = i % cols, row = Math.floor(i / cols);
+            var wx = (col - (cols - 1) / 2) * (w3.full ? 148 : 162);
+            var wz = (row - (rows - 1) / 2) * (w3.full ? 188 : 126);
+            var wv = Math.sin(wx * 0.009 + t * 1.6) * Math.cos(wz * 0.011 - t * 1.2) * (w3.full ? 72 : 48);
+            x1 = wx * sxS;
+            y2 = (wz * (w3.full ? 0.92 : 0.56) + wv) * syS - 6;
+            z2 = wz * 0.76 + wv * 0.35;
+            depth = Math.max(0, Math.min(1, (z2 + R) / (2 * R)));
+            sc = 0.66 + depth * 0.52;
+            tiltX = 18 + Math.cos(wx * 0.009 + t * 1.6) * 12;
+            tiltY = -Math.sin(wz * 0.011 - t * 1.2) * 10;
+          } else if (w3.mode === 'torus') {
+            /* 星环光轨：照片沿环面螺旋绕行，形成发光的行星光环 */
+            var ut = i / nCards;
+            var maj = R * (w3.full ? 0.88 : 1.02), min = R * (w3.full ? 0.78 : 0.36);
+            var a1 = ut * Math.PI * 6 + w3.spinY * 1.5;
+            var a2 = ut * Math.PI * 10 + w3.spinY * 2.4;
+            var rr = maj + Math.cos(a2) * min;
+            x1 = Math.cos(a1) * rr * sxS;
+            z2 = Math.sin(a1) * rr;
+            y2 = Math.sin(a2) * min * syS * 0.96;
+            depth = Math.max(0, Math.min(1, (z2 + maj + min) / (2 * (maj + min))));
+            sc = 0.58 + depth * 0.62;
+            tiltY = Math.sin(a1) * -24;
+            tiltX = Math.cos(a2) * 18;
+          } else if (w3.mode === 'ring') {
+            /* 环幕影院：双层圆柱环廊，站在中心环视，近处大远处小 */
+            var per = Math.ceil(nCards / 2);
+            var layer = i < per ? 0 : 1;
+            var k = layer ? i - per : i;
+            var cnt = Math.max(1, layer ? nCards - per : per);
+            var angR = (k / cnt) * Math.PI * 2 + w3.spinY * 1.5 + layer * 0.22;
+            var radR = R * 1.26;
+            x1 = Math.sin(angR) * radR * sxS;
+            z2 = Math.cos(angR) * radR;
+            y2 = (layer ? 1 : -1) * R * (w3.full ? 0.58 : 0.36) * syS + Math.sin(t * 0.9 + k * 0.7) * 9;
+            depth = Math.max(0, Math.min(1, (z2 + radR) / (2 * radR)));
+            sc = 0.62 + depth * 0.58;
+            tiltY = Math.sin(angR) * -24;
+            tiltX = layer ? -5 : 5;
+          } else if (w3.mode === 'helix') {
+            /* 银河螺旋：照片沿螺旋星臂盘旋上升，带轻微漂浮 */
+            var u = (i / Math.max(1, nCards - 1) - 0.5) * 2;
+            var angH = u * Math.PI * 3.4 + w3.spinY * 1.6;
+            var radH = R * ((w3.full ? 1.22 : 0.84) + 0.14 * Math.sin(u * 4 + t * 0.8));
+            x1 = Math.cos(angH) * radH * sxS;
+            z2 = Math.sin(angH) * radH;
+            y2 = u * R * (w3.full ? 0.85 : 1.16) * syS + Math.sin(t * 0.7 + i * 0.4) * 9;
+            depth = Math.max(0, Math.min(1, (z2 + radH) / (2 * radH)));
+            sc = 0.60 + depth * 0.58;
+            tiltY = Math.sin(angH) * -24;
+            tiltX = u * -12;
+          } else if (w3.mode === 'flow') {
+            /* 封面长廊：Cover Flow 弧形焦点墙，中心放大、两侧向后扇形退开 */
+            var center = w3.hot >= 0 ? w3.hot : w3.focus;
+            var d = ((i - center) % nCards + nCards) % nCards;
+            if (d > nCards / 2) d -= nCards;
+            var ad = Math.abs(d);
+            x1 = d * (w3.full ? 114 : 122) * sxS;
+            z2 = -ad * 58 + 80;
+            y2 = (Math.sin(d * 0.45) * (w3.full ? 170 : 12) + (w3.full ? (i % 2 ? 150 : -150) : 0)) * syS
+              + Math.sin(t * 0.8 + i) * 3;
+            depth = Math.max(0, Math.min(1, 1 - ad / 8));
+            sc = (0.64 + depth * 0.66) * (ad < 0.6 ? 1.18 : 1);
+            tiltY = -Math.max(-56, Math.min(56, d * 14));
+            tiltX = 0;
+          } else {
+            /* 星球漫游：斐波那契球面均匀分布 */
+            var Rs = R * (w3.full ? 1.26 : 1);
+            var z1 = (-c.ux * sinY + c.uz * cosY) * Rs;
+            x1 = (c.ux * cosY + c.uz * sinY) * Rs * sxS;
+            y2 = (c.uy * Rs * cosX - z1 * sinX) * syS;
+            z2 = c.uy * Rs * sinX + z1 * cosX;
+            depth = Math.max(0, Math.min(1, (z2 + Rs) / (2 * Rs)));
+            sc = 0.62 + depth * 0.68;
+            tiltY = (x1 / (R * sxS)) * -16;
+            tiltX = (y2 / (R * syS)) * 14;
+          }
+          var isHot = i === w3.hot;
+          var targetZ = isHot ? Math.min(z2 + (w3.full ? 120 : 195), w3.full ? 175 : 215) : z2;
+          c.x += (x1 - c.x) * 0.14;
+          c.y += (y2 - c.y) * 0.14;
+          c.z += (targetZ - c.z) * 0.14;
+          sc *= (isHot ? (w3.full ? 1.14 : 1.45) : 1);
+          c.s += (sc - c.s) * 0.14;
+          var ct = 'translate3d(' + c.x.toFixed(1) + 'px,' + c.y.toFixed(1) + 'px,' + c.z.toFixed(1)
+            + 'px) rotateX(' + tiltX.toFixed(1) + 'deg) rotateY(' + tiltY.toFixed(1)
+            + 'deg) scale(' + c.s.toFixed(3) + ')';
+          if (ct !== c.lastT) { c.lastT = ct; c.el.style.transform = ct; }
+          var op = isHot ? 1 : (0.80 + depth * 0.20) * fade;
+          /* 聚光随景深渐变：近处照片保持明亮，远处柔和退让 */
+          if (w3.hot >= 0 && !isHot) op *= 0.62 + depth * 0.30;
+          if (Math.abs(op - c.op) > 0.008) { c.op = op; c.el.style.opacity = op.toFixed(2); }
+          var sh = isHot ? 0 : (1 - depth) * 0.12 + (w3.hot >= 0 ? (1 - depth) * 0.22 : 0);
+          if (Math.abs(sh - c.sh) > 0.015) { c.sh = sh; c.el.style.setProperty('--shade', sh.toFixed(2)); }
+          /* 远景轻微景深虚化，近处锐利；只给远景卡片挂滤镜层 */
+          var dof = !isHot && depth < 0.18;
+          if (dof !== c.dof) { c.dof = dof; c.el.classList.toggle('dof', dof); }
+          if (dof) {
+            var bl = Math.min(1.2, (0.18 - depth) * 7);
+            if (Math.abs(bl - c.bl) > 0.12) { c.bl = bl; c.el.style.setProperty('--blur', bl.toFixed(2) + 'px'); }
+          }
+        }
+        w3.raf = requestAnimationFrame(w3Frame);
+      }
+
+      function w3Start() {
+        if (w3.raf) return;
+        w3.raf = requestAnimationFrame(w3Frame);
+      }
+
+      function w3SetHot(idx) {
+        if (w3.hot === idx) return;
+        w3.hot = idx;
+        w3.hold = idx >= 0;
+        w3.gx = -1; w3.gy = -1;
+        w3.cards.forEach(function (c, i) {
+          var isHot = i === idx;
+          c.el.classList.toggle('hot', isHot);
+          c.el.style.zIndex = isHot ? '20' : '1';
+        });
+      }
+
+      function w3Tip() {
+        return (w3.full ? '全屏浏览 · ' : '') + (W3_MODES[w3.mode] || W3_MODES.sphere)
+          + ' · 移动鼠标环视 · 悬停拉近照片';
+      }
+
+      function w3SetFull(on) {
+        w3.full = on;
+        var wrap = document.querySelector('.w3-wrap');
+        if (wrap) { wrap.classList.toggle('w3-fullscreen', on); wrap.dataset.w3mode = w3.mode; }
+        var btn = $('w3Full');
+        if (btn) btn.textContent = on ? '退出全屏' : '全屏浏览';
+        var tip = document.querySelector('.w3-tip');
+        if (tip) tip.textContent = w3Tip();
+        var small = window.innerWidth <= 640;
+        w3.tR = on ? (small ? 230 : 350) : (small ? 170 : 258);
+        w3.tsx = on ? (small ? 1.10 : 1.30) : 1;
+        w3.tsy = on ? (small ? 1.00 : 0.84) : 1;
+        w3.tfsc = on ? (small ? 1.10 : 1.28) : 1;
+        w3.act = Date.now(); w3.rect = null;
+        w3.burst = 1; w3.trans = 1;
+        setTimeout(function () { w3GL.resize(); }, 180);
+        if (on) w3Start();
+      }
+
+      function w3ExitFull() {
+        if (!w3.full) return;
+        if (document.fullscreenElement && document.exitFullscreen) {
+          try { var p = document.exitFullscreen(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+        }
+        w3SetFull(false);
+      }
+
+      function w3FullToggle() {
+        var wrap = document.querySelector('.w3-wrap');
+        if (!wrap) return;
+        if (w3.full) { w3ExitFull(); return; }
+        w3SetFull(true);
+        if (wrap.requestFullscreen) {
+          try { var p = wrap.requestFullscreen(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+        } else if (wrap.webkitRequestFullscreen) {
+          try { wrap.webkitRequestFullscreen(); } catch (e) {}
+        }
+      }
+
+      document.addEventListener('fullscreenchange', function () {
+        if (!document.fullscreenElement) w3SetFull(false);
+      });
+
+      function w3Shuffle() {
+        var phi = Math.PI * (3 - Math.sqrt(5));
+        var off = Math.random() * Math.PI * 2;
+        var n = Math.max(1, w3.cards.length - 1);
+        w3.cards.forEach(function (c, i) {
+          var y = 1 - (i / n) * 2;
+          var rad = Math.sqrt(Math.max(0, 1 - y * y));
+          var theta = phi * i + off;
+          c.ux = Math.cos(theta) * rad;
+          c.uy = y;
+          c.uz = Math.sin(theta) * rad;
+        });
+        w3.spinY += 0.9;
+        w3.focus += 7;
+        w3.burst = 0.85; w3.trans = 1;
+        w3.intro = Math.min(w3.intro, 0.72);
+      }
+
+      function renderWall(view) {
+        var cells = items.length ? [] : DEMO.map(function (d) {
+          return { src: d.src, date: d.date, title: d.title, id: null };
+        });
+        if (items.length) {
+          view.forEach(function (m) {
+            var d = String(m.date || '').replace(/-/g, '.');
+            (m.photos || []).forEach(function (src) {
+              cells.push({ src: src, date: d, id: m.id, title: m.title || '' });
+            });
+          });
+        }
+        if (!cells.length) {
+          w3Stop();
+          $('aTimeline').innerHTML = '<div class="a-empty"><div class="e-ic">'
+            + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+            + '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>'
+            + '</div><h2>这些回忆还没有照片</h2>'
+            + '<p>点「记录此刻」上传照片，3D 照片矩阵会自动铺开</p>'
+            + '<button class="a-btn" id="aEmptyAdd" type="button">记录此刻</button></div>';
+          var b = $('aEmptyAdd');
+          if (b) b.addEventListener('click', openModal);
+          return;
+        }
+        var small = window.innerWidth <= 640;
+        var dense = cells.length > 12;
+        w3.R = w3.tR = w3.full ? (small ? 230 : 350) : (small ? 170 : 258);
+        w3.sx = w3.tsx = w3.full ? (small ? 1.10 : 1.30) : 1;
+        w3.sy = w3.tsy = w3.full ? (small ? 1.00 : 0.84) : 1;
+        w3.fsc = w3.tfsc = w3.full ? (small ? 1.10 : 1.28) : 1;
+        var dust = '';
+        for (var k = 0; k < 64; k++) {
+          dust += '<span class="w3-dot" style="left:' + (Math.random() * 100).toFixed(1) + '%;top:'
+            + (Math.random() * 100).toFixed(1) + '%;--sz:' + (1.5 + Math.random() * 3).toFixed(1)
+            + 'px;--dur:' + (6 + Math.random() * 9).toFixed(1) + 's;--tw:' + (2 + Math.random() * 4).toFixed(1)
+            + 's;--dx:' + Math.round((Math.random() - .5) * 36) + 'px;--dy:'
+            + Math.round(-10 - Math.random() * 40) + 'px;animation-delay:-'
+            + (Math.random() * 12).toFixed(1) + 's"></span>';
+        }
+        var fore = '';
+        for (var f = 0; f < 14; f++) {
+          var fs = (5 + Math.random() * 13).toFixed(1);
+          fore += '<i class="w3-fdot" style="left:' + (Math.random() * 100).toFixed(1) + '%;top:'
+            + (Math.random() * 100).toFixed(1) + '%;width:' + fs + 'px;height:' + fs
+            + 'px;--fb:' + (1 + Math.random() * 3).toFixed(1) + 'px;--fo:'
+            + (0.16 + Math.random() * 0.28).toFixed(2) + ';--fd:'
+            + (11 + Math.random() * 14).toFixed(1) + 's;--fx:'
+            + Math.round((Math.random() - .5) * 60) + 'px;--fy:'
+            + Math.round(-20 - Math.random() * 60) + 'px;animation-delay:-'
+            + (Math.random() * 14).toFixed(1) + 's"></i>';
+        }
+        $('aTimeline').innerHTML = '<div class="w3-wrap' + (dense ? ' w3-dense' : '') + (w3.full ? ' w3-fullscreen' : '') + '" data-w3mode="' + w3.mode + '">'
+          + '<div class="w3-aura"></div><div class="w3-core"></div><div class="w3-orbit"></div><div class="w3-orbit o2"></div>'
+          + '<div class="w3-floor"></div><div class="w3-warp"></div><div class="w3-wave"></div>'
+          + '<div class="w3-dust">' + dust + '</div><div class="w3-beam"></div>'
+          + '<div class="w3-flash"></div>'
+          + '<div class="w3-stage" id="w3Stage">'
+          + '<div class="w3-world" id="w3World">' + cells.map(function (c, i) {
+              return '<button class="w3-card" type="button" data-img="' + c.src + '" data-mid="'
+                + (c.id == null ? '' : c.id) + '" data-i="' + i + '" aria-label="' + esc(c.title || c.date)
+                + '"><img src="' + c.src + '" alt="' + esc(c.title || '回忆照片') + '" /><i class="w3-sheen"></i><span class="w3-cap">'
+                + (c.title ? '<b>' + esc(c.title) + '</b>' : '') + '<i>' + esc(c.date) + '</i></span></button>';
+            }).join('') + '</div>'
+          + '<div class="w3-fore">' + fore + '</div>'
+          + '<div class="w3-badge">' + (items.length ? '你的时光 · ' + cells.length + ' 张照片' : '演示照片 · 上传后自动替换')
+          + '</div><div class="w3-modes" id="w3Modes">' + Object.keys(W3_MODES).map(function (m) {
+              return '<button class="w3-mode' + (w3.mode === m ? ' on' : '') + '" type="button" data-mode="' + m + '">'
+                + W3_MODES[m] + '</button>';
+            }).join('') + '</div>'
+          + '<div class="w3-hud"><span class="w3-tip">' + w3Tip()
+          + '</span><div class="w3-hud-btns"><button class="w3-shuffle" id="w3Shuffle" type="button">重新洗牌</button>'
+          + '<button class="w3-fullbtn" id="w3Full" type="button">' + (w3.full ? '退出全屏' : '全屏浏览') + '</button></div></div>'
+          + '</div></div>';
+
+        /* 斐波那契球面均匀分布：30 张照片浮在球体表面，近大远小、近亮远暗 */
+        var phi = Math.PI * (3 - Math.sqrt(5));
+        var n = Math.max(1, cells.length - 1);
+        var R = w3.R;
+        w3.cards = Array.prototype.slice.call($('w3Stage').querySelectorAll('.w3-card')).map(function (el, i) {
+          var y = 1 - (i / n) * 2;
+          var rad = Math.sqrt(Math.max(0, 1 - y * y));
+          var theta = phi * i;
+          var ux = Math.cos(theta) * rad, uy = y, uz = Math.sin(theta) * rad;
+          return {
+            el: el, ux: ux, uy: uy, uz: uz,
+            x: ux * R * 1.8, y: uy * R * 1.8, z: uz * R - 280, s: 0.25, op: -1, sh: -1, bl: -1, dof: false
+          };
+        });
+        w3.hot = -1; w3.hover = -1; w3.hold = false; w3.spinV = 1; w3.gx = -1; w3.gy = -1;
+        w3.px = 0; w3.py = 0; w3.ax = 0; w3.ay = 0; w3.cx = 0; w3.cy = 0;
+        w3.act = Date.now(); w3.tour = -1; w3.tourAt = w3.act; w3.rect = null; w3.lastT = '';
+        /* 挂载实时星云画布并触发镜头俯冲入场 */
+        w3GL.init(document.querySelector('.w3-wrap'));
+        w3.intro = 0; w3.burst = 1; w3.trans = 1;
+        w3Start();
+      }
+
+      function showLight(src, id) {
+        lightId = (id == null || id === '') ? null : id;
+        $('aLightGo').style.display = lightId == null ? 'none' : '';
+        $('aLightImg').src = src;
+        $('aLight').classList.add('show');
+      }
+
+      $('aAdd').addEventListener('click', openModal);
+      $('aCancel').addEventListener('click', closeModal);
+      $('aCancelTop').addEventListener('click', closeModal);
+      $('aSave').addEventListener('click', save);
+      $('aModal').addEventListener('click', function (e) { if (e.target === $('aModal')) closeModal(); });
+
+      $('aDrop').addEventListener('click', function () { $('aFile').click(); });
+      $('aFile').addEventListener('change', function (e) { addFiles(e.target.files); e.target.value = ''; });
+      ['dragenter', 'dragover'].forEach(function (ev) {
+        $('aDrop').addEventListener(ev, function (e) { e.preventDefault(); $('aDrop').classList.add('over'); });
+      });
+      ['dragleave', 'drop'].forEach(function (ev) {
+        $('aDrop').addEventListener(ev, function (e) { e.preventDefault(); $('aDrop').classList.remove('over'); });
+      });
+      $('aDrop').addEventListener('drop', function (e) { addFiles(e.dataTransfer.files); });
+      $('aPreviews').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-rm]');
+        if (!b) return;
+        staged.splice(Number(b.dataset.rm), 1);
+        renderPreviews();
+      });
+
+      function syncTabs() {
+        document.querySelectorAll('.a-tab').forEach(function (b) {
+          b.classList.toggle('on', b.dataset.tab === curTab);
+        });
+        if (curTab !== 'wall') { w3Stop(); w3ExitFull(); }
+        else w3Start();
+      }
+
+      function w3Point(e) {
+        var st = $('w3Stage');
+        if (!st) return;
+        w3.act = Date.now();
+        w3.tour = -1;
+        /* 舞台几何缓存：滚动/缩放/全屏切换时失效，鼠标移动期间零强制同步布局 */
+        if (!w3.rect) w3.rect = st.getBoundingClientRect();
+        var r = w3.rect;
+        w3.px = Math.max(-1, Math.min(1, (e.clientX - r.left) / r.width * 2 - 1));
+        w3.py = Math.max(-1, Math.min(1, (e.clientY - r.top) / r.height * 2 - 1));
+      }
+
+      $('aTabs').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-tab]');
+        if (!b) return;
+        curTab = b.dataset.tab;
+        syncTabs();
+        render(items);
+      });
+
+      $('aYears').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-y]');
+        if (!b) return;
+        curYear = b.dataset.y;
+        load(render);
+      });
+
+      $('aTimeline').addEventListener('mousemove', function (e) {
+        if (!$('w3Stage')) return;
+        w3Point(e);
+        w3.act = Date.now();
+        w3.tour = -1;
+        var c = e.target.closest('.w3-card');
+        w3.hover = c ? Number(c.dataset.i) : -1;
+      });
+
+      $('aTimeline').addEventListener('mouseleave', function () {
+        if (!$('w3Stage')) return;
+        w3.hover = -1; w3.tour = -1;
+        w3SetHot(-1);
+        w3.px = 0; w3.py = 0;
+        w3.act = Date.now();
+      });
+
+      window.addEventListener('resize', function () { w3.rect = null; w3GL.resize(); });
+      window.addEventListener('scroll', function () { w3.rect = null; }, { passive: true });
+
+      $('aTimeline').addEventListener('touchstart', function (e) {
+        if (!$('w3Stage')) return;
+        w3.drag = true;
+        w3Point(e.touches[0]);
+      }, { passive: true });
+
+      $('aTimeline').addEventListener('touchmove', function (e) {
+        if (!w3.drag || !$('w3Stage')) return;
+        w3Point(e.touches[0]);
+      }, { passive: true });
+
+      $('aTimeline').addEventListener('touchend', function () {
+        if (!w3.drag) return;
+        w3.drag = false;
+        w3.px = 0; w3.py = 0;
+        w3.hover = -1; w3SetHot(-1);
+      });
+
+      $('aTimeline').addEventListener('click', function (e) {
+        var mb = e.target.closest('.w3-mode[data-mode]');
+        if (mb) {
+          w3.mode = mb.dataset.mode;
+          var wrap = document.querySelector('.w3-wrap');
+          if (wrap) wrap.dataset.w3mode = w3.mode;
+          document.querySelectorAll('.w3-mode').forEach(function (b) {
+            b.classList.toggle('on', b.dataset.mode === w3.mode);
+          });
+          var tp = document.querySelector('.w3-tip');
+          if (tp) tp.textContent = w3Tip();
+          w3.hover = -1; w3.tour = -1; w3SetHot(-1);
+          w3.act = Date.now();
+          w3.burst = 1; w3.trans = 1; w3.intro = Math.min(w3.intro, 0.62);
+          w3Start();
+          return;
+        }
+        if (e.target.closest('#w3Shuffle')) { w3Shuffle(); return; }
+        if (e.target.closest('#w3Full')) { w3FullToggle(); return; }
+        var d = e.target.closest('[data-del]');
+        if (d) {
+          if (!confirm('确定删除这条回忆？删除后无法恢复。')) return;
+          del(Number(d.dataset.del), function () { load(render); });
+          return;
+        }
+        var p = e.target.closest('[data-img]');
+        if (p) showLight(p.dataset.img, p.dataset.mid);
+      });
+
+      $('aLightGo').addEventListener('click', function () {
+        $('aLight').classList.remove('show');
+        curTab = 'timeline';
+        syncTabs();
+        render(items);
+        var el = document.querySelector('.a-moment[data-mid="' + lightId + '"]');
+        if (el) {
+          el.classList.add('hi');
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(function () { el.classList.remove('hi'); }, 2200);
+        }
+      });
+
+      $('aLightClose').addEventListener('click', function () { $('aLight').classList.remove('show'); });
+      $('aLight').addEventListener('click', function (e) { if (e.target === $('aLight')) $('aLight').classList.remove('show'); });
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        if ($('aLight').classList.contains('show') || $('aModal').classList.contains('show')) {
+          $('aLight').classList.remove('show'); closeModal();
+        } else if (w3.full) w3ExitFull();
+      });
+
+      syncTabs();
+      openDB(function (conn) {
+        db = conn;
+        if (!db) {
+          $('aSub').textContent = '当前浏览器不支持本地存储，照片无法保存';
+          $('aAdd').disabled = true;
+        }
+        load(render);
+      });
+    })();
+  </script>
+</body>
+
+</html>
